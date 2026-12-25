@@ -12,7 +12,7 @@ from itertools import chain
 from django.forms.utils import flatatt, to_current_timezone
 from django.templatetags.static import static
 from django.utils import formats
-from django.utils.choices import normalize_choices
+from django.utils.choices import copy_choices, normalize_choices
 from django.utils.dates import MONTHS
 from django.utils.formats import get_format
 from django.utils.html import format_html, html_safe
@@ -745,7 +745,12 @@ class ChoiceWidget(Widget):
     def __deepcopy__(self, memo):
         obj = copy.copy(self)
         obj.attrs = self.attrs.copy()
-        obj.choices = copy.copy(self.choices)
+        # Subclasses may override the choices property and not set _choices.
+        if isinstance(getattr(self, "_choices", None), list):
+            # Bypass the setter as the choices are already normalized.
+            obj._choices = copy_choices(self._choices)
+        else:
+            obj.choices = copy.copy(self.choices)
         memo[id(self)] = obj
         return obj
 

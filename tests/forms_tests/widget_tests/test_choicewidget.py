@@ -1,4 +1,5 @@
 import copy
+from unittest import mock
 
 from django.forms.widgets import ChoiceWidget
 
@@ -41,6 +42,33 @@ class ChoiceWidgetTest(WidgetTest):
         self.assertIsNot(widget.choices, obj.choices)
         self.assertEqual(widget.attrs, obj.attrs)
         self.assertIsNot(widget.attrs, obj.attrs)
+
+    def test_deepcopy_nested_choices(self):
+        for widget in self.nested_widgets:
+            with self.subTest(widget=widget):
+                obj = copy.deepcopy(widget)
+                self.assertEqual(widget.choices, obj.choices)
+                obj.choices[1][1].append(("inner3", "Inner 3"))
+                self.assertEqual(len(widget.choices[1][1]), 2)
+
+    def test_deepcopy_does_not_normalize_choices(self):
+        widget = self.widget(choices=self.beatles)
+        with mock.patch("django.forms.widgets.normalize_choices") as mocked:
+            copy.deepcopy(widget)
+        mocked.assert_not_called()
+
+    def test_deepcopy_overridden_choices_property(self):
+        class DynamicChoiceWidget(ChoiceWidget):
+            @property
+            def choices(self):
+                return [("a", "A")]
+
+            @choices.setter
+            def choices(self, value):
+                pass
+
+        obj = copy.deepcopy(DynamicChoiceWidget())
+        self.assertEqual(obj.choices, [("a", "A")])
 
     def test_options(self):
         options = list(

@@ -40,7 +40,7 @@ from django.forms.widgets import (
     URLInput,
 )
 from django.utils import formats
-from django.utils.choices import normalize_choices
+from django.utils.choices import copy_choices, normalize_choices
 from django.utils.datastructures import OrderedSet
 from django.utils.dateparse import parse_datetime, parse_duration
 from django.utils.duration import duration_string
@@ -873,7 +873,10 @@ class ChoiceField(Field):
 
     def __deepcopy__(self, memo):
         result = super().__deepcopy__(memo)
-        result._choices = copy.deepcopy(self._choices, memo)
+        if isinstance(self._choices, list):
+            result._choices = copy_choices(self._choices)
+        else:
+            result._choices = copy.deepcopy(self._choices, memo)
         return result
 
     @property

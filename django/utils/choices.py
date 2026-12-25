@@ -7,6 +7,7 @@ __all__ = [
     "BaseChoiceIterator",
     "BlankChoiceIterator",
     "CallableChoiceIterator",
+    "copy_choices",
     "flatten_choices",
     "normalize_choices",
 ]
@@ -67,6 +68,23 @@ def flatten_choices(choices):
             yield from label_or_nested
         else:
             yield value_or_group, label_or_nested
+
+
+def copy_choices(choices):
+    """
+    Copy a list of normalized choices, including nested groups, without copying
+    the immutable (value, label) pairs.
+    """
+    return [
+        (
+            (choice[0], choice[1][:])
+            if isinstance(choice, tuple)
+            and len(choice) == 2
+            and isinstance(choice[1], list)
+            else choice
+        )
+        for choice in choices
+    ]
 
 
 def normalize_choices(value, *, depth=0):

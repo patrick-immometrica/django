@@ -1,3 +1,5 @@
+import copy
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.forms import ChoiceField, Form
@@ -128,6 +130,14 @@ class ChoiceFieldTest(FormFieldAssertionsMixin, SimpleTestCase):
         form = ChoiceFieldForm()
         self.assertEqual(choices, list(form.fields["choicefield"].choices))
         self.assertEqual(choices, list(form.fields["choicefield"].widget.choices))
+
+    def test_choicefield_deepcopy(self):
+        f = ChoiceField(choices=[("a", "A"), ("Group", [("b", "B")])])
+        f2 = copy.deepcopy(f)
+        self.assertEqual(f.choices, f2.choices)
+        f2.choices.append(("c", "C"))
+        f2.choices[1][1].append(("d", "D"))
+        self.assertEqual(f.choices, [("a", "A"), ("Group", [("b", "B")])])
 
     def test_choicefield_disabled(self):
         f = ChoiceField(choices=[("J", "John"), ("P", "Paul")], disabled=True)
